@@ -1,0 +1,14 @@
+#max no of pods to spin up
+max_count: 1
+#desired no of pods
+desired_count: 1
+#required cpu in millicores(m)
+cpu_request: 1000
+#max cpu in millicores(m)
+cpu_limit: 1000
+#required memory in Mebibyte (MiB)
+memory_request: 512
+#max memory in Mebibyte (MiB)
+memory_limit: 512
+#average cpu utilization
+average_cpu_utilization: 80

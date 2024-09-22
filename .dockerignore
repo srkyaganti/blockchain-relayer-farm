@@ -1,0 +1,7 @@
+.idea
+vendor
+.gitignore
+.git
+.dockerignore
+Dockerfile
+local.Dockerfile
