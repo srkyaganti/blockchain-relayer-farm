@@ -2,13 +2,33 @@ package config
 
 import (
 	"errors"
+	"github.com/multisafe/blockchain-relayer-farm/internal/constants"
 	"github.com/samber/do"
 	"gopkg.in/yaml.v3"
 	"os"
 )
 
 type AppConfig struct {
-	Env string `yaml:"env"`
+	Env            string                              `yaml:"env"`
+	FundingAccount FundingAccountConfig                `yaml:"funding_account"`
+	Relayers       map[constants.Network]RelayerConfig `yaml:"relayers"`
+	Blockchain     BlockchainConfig                    `yaml:"blockchain"`
+}
+
+type FundingAccountConfig struct {
+	Mnemonic       string                       `yaml:"mnemonic"`
+	MinimumBalance map[constants.Network]uint64 `yaml:"minimum_balance"`
+}
+
+type RelayerConfig struct {
+	Mnemonic         string `yaml:"mnemonic"`
+	MinimumBalance   uint64 `yaml:"minimum_balance"`
+	MinInstanceCount uint64 `yaml:"min_instance_count"`
+	MaxInstanceCount uint64 `yaml:"max_instance_count"`
+}
+
+type BlockchainConfig struct {
+	RpcUrls map[constants.Network]string `yaml:"rpc_urls"`
 }
 
 func NewAppConfig(i *do.Injector) (*AppConfig, error) {

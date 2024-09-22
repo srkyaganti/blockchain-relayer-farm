@@ -1,1 +1,54 @@
 env: ${APP_ENV}
+
+funding_account:
+  mnemonic: ${FUNDING_ACCOUNT_MNEMONIC}
+  minimum_balance:
+    1: ${FUNDING_ACCOUNT_MINIMUM_BALANCE_1}
+    10: ${FUNDING_ACCOUNT_MINIMUM_BALANCE_10}
+    137: ${FUNDING_ACCOUNT_MINIMUM_BALANCE_137}
+    8453: ${FUNDING_ACCOUNT_MINIMUM_BALANCE_8453}
+    42161: ${FUNDING_ACCOUNT_MINIMUM_BALANCE_42161}
+
+relayers:
+  1:
+    mnemonic: ${RELAYER_MNEMONIC_1}
+    minimum_balance: ${RELAYER_MINIMUM_BALANCE_1}
+    min_instances_count: ${RELAYER_MIN_COUNT_1}
+    max_instances_count: ${RELAYER_MAX_COUNT_1}
+  10:
+    mnemonic: ${RELAYER_MNEMONIC_10}
+    minimum_balance: ${RELAYER_MINIMUM_BALANCE_10}
+    min_instances_count: ${RELAYER_MIN_COUNT_10}
+    max_instances_count: ${RELAYER_MAX_COUNT_10}
+  137:
+    mnemonic: ${RELAYER_MNEMONIC_137}
+    minimum_balance: ${RELAYER_MINIMUM_BALANCE_137}
+    min_instances_count: ${RELAYER_MIN_COUNT_137}
+    max_instances_count: ${RELAYER_MAX_COUNT_137}
+  8453:
+    mnemonic: ${RELAYER_MNEMONIC_8453}
+    minimum_balance: ${RELAYER_MINIMUM_BALANCE_8453}
+    min_instances_count: ${RELAYER_MIN_COUNT_8453}
+    max_instances_count: ${RELAYER_MAX_COUNT_8453}
+  42161:
+    mnemonic: ${RELAYER_MNEMONIC_42161}
+    minimum_balance: ${RELAYER_MINIMUM_BALANCE_42161}
+    min_instances_count: ${RELAYER_MIN_COUNT_42161}
+    max_instances_count: ${RELAYER_MAX_COUNT_42161}
+
+
+  mnemonic: ${RELAYER_MNEMONIC}
+  minimum_balance:
+    1: ${RELAYER_MINIMUM_BALANCE_1}
+    10: ${RELAYER_MINIMUM_BALANCE_10}
+    137: ${RELAYER_MINIMUM_BALANCE_137}
+    8453: ${RELAYER_MINIMUM_BALANCE_8453}
+    42161: ${RELAYER_MINIMUM_BALANCE_42161}
+
+blockchain:
+  rpc_urls:
+    1: ${RPC_URL_1}
+    10: ${RPC_URL_10}
+    137: ${RPC_URL_137}
+    8453: ${RPC_URL_8453}
+    42161: ${RPC_URL_42161}
