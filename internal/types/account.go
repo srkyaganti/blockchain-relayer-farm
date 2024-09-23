@@ -1,8 +1,11 @@
 package types
 
-import "github.com/ethereum/go-ethereum/common"
+import (
+	"crypto/ecdsa"
+	"github.com/ethereum/go-ethereum/common"
+)
 
 type Account struct {
 	Address    common.Address
-	PrivateKey string
+	PrivateKey ecdsa.PrivateKey
 }

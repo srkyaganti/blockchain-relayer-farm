@@ -1,5 +1,8 @@
 env: ${APP_ENV}
 
+redis:
+  address: ${REDIS_ADDRESS}
+
 funding_account:
   mnemonic: ${FUNDING_ACCOUNT_MNEMONIC}
   minimum_balance:

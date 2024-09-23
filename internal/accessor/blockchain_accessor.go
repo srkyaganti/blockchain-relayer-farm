@@ -2,8 +2,11 @@ package accessor
 
 import (
 	"context"
+	"crypto/ecdsa"
 	"fmt"
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/ethereum/go-ethereum/core/types"
+	"github.com/ethereum/go-ethereum/crypto"
 	"github.com/ethereum/go-ethereum/ethclient"
 	"github.com/multisafe/blockchain-relayer-farm/internal/config"
 	"github.com/multisafe/blockchain-relayer-farm/internal/constants"
@@ -60,6 +63,19 @@ func (a *BlockchainAccessor) GetGasPrice(ctx context.Context, network constants.
 				Message: fmt.Sprintf("Failed to get gas price for network %d: %v", network, err),
 			}
 		}
+
+		client.SuggestGasTipCap()
+
+		privateKey, err := crypto.HexToECDSA("")
+		publicKey := privateKey.Public()
+		publicKeyECDSA, ok := publicKey.(*ecdsa.PublicKey)
+		if !ok {
+			log.Fatal("Error casting public key to ECDSA")
+		}
+
+		fromAddress := crypto.PubkeyToAddress(*publicKeyECDSA)
+
+		signedTx, err := types.SignTx(nil, types.NewLondonSigner())
 
 		if constants.IsExpensiveNetwork(network) {
 			// Increase gas price by 50%

@@ -9,10 +9,17 @@ import (
 )
 
 type AppConfig struct {
-	Env            string                              `yaml:"env"`
+	Env string `yaml:"env"`
+
+	Redis RedisConfig `yaml:"redis"`
+
 	FundingAccount FundingAccountConfig                `yaml:"funding_account"`
 	Relayers       map[constants.Network]RelayerConfig `yaml:"relayers"`
 	Blockchain     BlockchainConfig                    `yaml:"blockchain"`
+}
+
+type RedisConfig struct {
+	Address string `yaml:"address"`
 }
 
 type FundingAccountConfig struct {
