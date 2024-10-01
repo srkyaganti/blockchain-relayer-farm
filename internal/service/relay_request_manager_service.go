@@ -13,6 +13,7 @@ import (
 	"github.com/multisafe/blockchain-relayer-farm/internal/repository"
 	"github.com/multisafe/blockchain-relayer-farm/internal/types"
 	"github.com/samber/do"
+	"log"
 	"math/big"
 	"strings"
 )
@@ -20,15 +21,18 @@ import (
 type RelayRequestManagerService struct {
 	accountService         *AccountService
 	relayRequestRepository *repository.RelayRequestRepository
+	relayerService         *RelayerService
 }
 
 func NewRelayRequestManagerService(i *do.Injector) (*RelayRequestManagerService, error) {
 	accountService := do.MustInvoke[*AccountService](i)
 	relayRequestRepository := do.MustInvoke[*repository.RelayRequestRepository](i)
+	relayerService := do.MustInvoke[*RelayerService](i)
 
 	return &RelayRequestManagerService{
 		accountService:         accountService,
 		relayRequestRepository: relayRequestRepository,
+		relayerService:         relayerService,
 	}, nil
 }
 
@@ -104,14 +108,24 @@ func (s *RelayRequestManagerService) Relay(ctx context.Context, request *types.R
 		Request:    request,
 		Status:     constants.RelayStatusPending,
 	}
+
+	relayAttempt, err := s.relayerService.TryRelay(ctx, relayRequest)
+	if err != nil {
+		log.Printf("Failed to relay request immediately: %v", err)
+	} else {
+		relayRequest.Status = constants.RelayStatusSubmitted
+		relayRequest.TxHash = &relayAttempt.TxHash
+	}
+
 	err = s.relayRequestRepository.Create(ctx, relayRequest)
 	if err != nil {
 		return nil, err
 	}
 
 	return &types.RelayResponse{
-		Id:      requestId,
-		Request: request,
-		Status:  constants.RelayStatusPending,
+		Id:      relayRequest.ExternalId,
+		Request: relayRequest.Request,
+		Status:  relayRequest.Status,
+		TxHash:  relayRequest.TxHash,
 	}, nil
 }

@@ -92,21 +92,30 @@ func (s *RelayerService) findAccount(ctx context.Context, request *types.RelayRe
 	return &account, nil
 }
 
-func (s *RelayerService) relay(ctx context.Context, request *model.RelayRequest) error {
+func (s *RelayerService) TryRelay(ctx context.Context, request *model.RelayRequest) (*model.RelayAttempt, error) {
+	relayAttempt, err := s.relay(ctx, request)
+	if err != nil {
+		return nil, err
+	}
+
+	return relayAttempt, nil
+}
+
+func (s *RelayerService) relay(ctx context.Context, request *model.RelayRequest) (*model.RelayAttempt, error) {
 	account, err := s.findAccount(ctx, request.Request)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	//func (a *BlockchainAccessor) SubmitTransaction(ctx context.Context, network constants.Network, account *types2.Account, txConfig *types2.RelayAttemptConfig, tx *types2.RelayRequest) (*big.Int, error) {
 	gasPrice, err := s.gasPriceService.GetGasPrice(ctx, &request.Network)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	nonce, err := s.blockchainAccessor.GetNonce(ctx, &request.Network, account.Address)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	relayerConfig := &types.RelayAttemptConfig{
@@ -114,9 +123,9 @@ func (s *RelayerService) relay(ctx context.Context, request *model.RelayRequest)
 		Nonce:    nonce,
 	}
 
-	transaction, err := s.blockchainAccessor.SubmitTransaction(ctx, request.Network, account, relayerConfig, request)
+	transaction, err := s.blockchainAccessor.SubmitTransaction(ctx, request.Network, account, relayerConfig, request.Request)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	relayAttempt := &model.RelayAttempt{
@@ -132,7 +141,7 @@ func (s *RelayerService) relay(ctx context.Context, request *model.RelayRequest)
 
 	err = s.relayAttemptRepository.Create(ctx, relayAttempt)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// Create a new context with cancel function
@@ -145,7 +154,7 @@ func (s *RelayerService) relay(ctx context.Context, request *model.RelayRequest)
 	// spin up a goroutine to wait for the transaction to be mined and update the status with cancellation context
 	go s.watchRelayAttempt(cancellableCtx, relayAttempt)
 
-	return nil
+	return relayAttempt, nil
 }
 
 func (s *RelayerService) watchRelayAttempt(ctx context.Context, request *model.RelayAttempt) error {
