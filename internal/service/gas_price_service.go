@@ -23,11 +23,11 @@ func NewGasPriceService(i *do.Injector) (*GasPriceService, error) {
 	blockchainAccessor := do.MustInvoke[*accessor.BlockchainAccessor](i)
 
 	refreshInterval := map[constants.Network]time.Duration{
-		constants.Ethereum:   16 * time.Second,
-		constants.Optimism:   8 * time.Second,
+		//constants.Ethereum:   16 * time.Second,
+		//constants.Optimism:   8 * time.Second,
 		constants.PolygonPoS: 4 * time.Second,
-		constants.Base:       4 * time.Second,
-		constants.Arbitrum:   2 * time.Second,
+		//constants.Base:       4 * time.Second,
+		//constants.Arbitrum:   2 * time.Second,
 	}
 
 	service := &GasPriceService{
@@ -48,7 +48,7 @@ func (s *GasPriceService) initialize(ctx context.Context) error {
 	networks := constants.GetAllNetworks()
 
 	for _, network := range networks {
-		err := s.setGasPrice(ctx, network)
+		err := s.setGasPrice(ctx, &network)
 		if err != nil {
 			return err
 		}
@@ -61,7 +61,7 @@ func (s *GasPriceService) initialize(ctx context.Context) error {
 
 			for {
 				<-ticker.C
-				err := s.setGasPrice(ctx, network)
+				err := s.setGasPrice(ctx, &network)
 				if err != nil {
 					log.Printf("Error updating gas prices: %v", err)
 				}

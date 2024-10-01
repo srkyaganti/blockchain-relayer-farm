@@ -21,7 +21,7 @@ import (
 
 type BlockchainAccessor struct {
 	blockchainConfig *config.BlockchainConfig
-	ethClients       *map[constants.Network]*ethclient.Client
+	ethClients       map[constants.Network]ethclient.Client
 }
 
 func NewBlockchainAccessor(i *do.Injector) (*BlockchainAccessor, error) {
@@ -39,8 +39,8 @@ func NewBlockchainAccessor(i *do.Injector) (*BlockchainAccessor, error) {
 	}, nil
 }
 
-func initializeEthClients(rpcUrls map[constants.Network]string) (*map[constants.Network]*ethclient.Client, error) {
-	ethClients := make(map[constants.Network]*ethclient.Client)
+func initializeEthClients(rpcUrls map[constants.Network]string) (map[constants.Network]ethclient.Client, error) {
+	ethClients := make(map[constants.Network]ethclient.Client)
 
 	for network, rpcUrl := range rpcUrls {
 		client, err := ethclient.Dial(rpcUrl)
@@ -51,16 +51,29 @@ func initializeEthClients(rpcUrls map[constants.Network]string) (*map[constants.
 			}
 		}
 
-		ethClients[network] = client
+		ethClients[network] = *client
 	}
 
-	return &ethClients, nil
+	return ethClients, nil
+}
+
+func (a *BlockchainAccessor) GetInstance(_ context.Context, network *constants.Network) (*ethclient.Client, error) {
+	log.Printf("network %d", *network)
+	client, ok := a.ethClients[*network]
+	if !ok {
+		return nil, &errors.AppError{
+			Code:    errors.INTERNAL_SERVER_ERROR,
+			Message: fmt.Sprintf("Ethereum client for network %d is not initialized", int64(*network)),
+		}
+	}
+
+	return &client, nil
 }
 
 // WaitMined waits for tx to be mined on the blockchain.
 // It stops waiting when the context is canceled.
 func (a *BlockchainAccessor) WaitMined(ctx context.Context, network *constants.Network, txHash string) (*types.Receipt, error) {
-	client, ok := (*a.ethClients)[*network]
+	client, ok := a.ethClients[*network]
 	if !ok {
 		return nil, &errors.AppError{
 			Code:    errors.INTERNAL_SERVER_ERROR,
@@ -93,7 +106,7 @@ func (a *BlockchainAccessor) WaitMined(ctx context.Context, network *constants.N
 }
 
 func (a *BlockchainAccessor) GetNonce(ctx context.Context, network *constants.Network, address *common.Address) (uint64, error) {
-	if client, ok := (*a.ethClients)[*network]; ok {
+	if client, ok := a.ethClients[*network]; ok {
 		nonce, err := client.NonceAt(ctx, *address, nil)
 		if err != nil {
 			return 0, &errors.AppError{
@@ -111,8 +124,8 @@ func (a *BlockchainAccessor) GetNonce(ctx context.Context, network *constants.Ne
 	}
 }
 
-func (a *BlockchainAccessor) SubmitTransaction(ctx context.Context, network constants.Network, account *types2.Account, txConfig *types2.RelayAttemptConfig, tx *types2.RelayRequest) (*types.Transaction, error) {
-	client, ok := (*a.ethClients)[network]
+func (a *BlockchainAccessor) SubmitTransaction(ctx context.Context, network constants.Network, account *types2.Account, txConfig *types2.RelayConfig, tx *types2.RelayRequest) (*types.Transaction, error) {
+	client, ok := a.ethClients[network]
 
 	if !ok {
 		return nil, &errors.AppError{
@@ -166,58 +179,60 @@ func (a *BlockchainAccessor) SubmitTransaction(ctx context.Context, network cons
 }
 
 func (a *BlockchainAccessor) GetGasPrice(ctx context.Context, network *constants.Network) (*types2.GasPrice, error) {
-	if client, ok := (*a.ethClients)[*network]; ok {
-		baseFeePerGas, err := client.SuggestGasPrice(ctx)
-		if err != nil {
-			return nil, &errors.AppError{
-				Code:    errors.INTERNAL_SERVER_ERROR,
-				Message: fmt.Sprintf("Failed to get gas price for network %d: %v", network, err),
-			}
+	client, ok := a.ethClients[(*network)]
+
+	if !ok {
+		return nil, &errors.AppError{
+			Code:    errors.INTERNAL_SERVER_ERROR,
+			Message: fmt.Sprintf("Ethereum client for network %d is not initialized", network),
 		}
-
-		maxPriorityFeePerGas, err := client.SuggestGasTipCap(ctx)
-		if err != nil {
-			return nil, &errors.AppError{
-				Code:    errors.INTERNAL_SERVER_ERROR,
-				Message: fmt.Sprintf("Failed to get gas tip cap for network %d: %v", network, err),
-			}
-		}
-
-		// TODO: clean this up
-		if constants.IsNetworkExpensive(*network) {
-			// boosted base fee per gas is 150% of the base fee per gas
-			baseFeePerGas.Mul(baseFeePerGas, big.NewInt(125))
-			baseFeePerGas.Div(baseFeePerGas, big.NewInt(100))
-
-			// boosted max priority fee per gas is 200% of the max priority fee per gas
-			maxPriorityFeePerGas.Mul(maxPriorityFeePerGas, big.NewInt(2))
-		} else {
-			// boosted base fee per gas is 150% of the base fee per gas
-			baseFeePerGas.Mul(baseFeePerGas, big.NewInt(150))
-			baseFeePerGas.Div(baseFeePerGas, big.NewInt(100))
-
-			// boosted max priority fee per gas is 200% of the max priority fee per gas
-			maxPriorityFeePerGas.Mul(maxPriorityFeePerGas, big.NewInt(2))
-		}
-
-		// max fee per gas is the sum of the base fee per gas and the max priority fee per gas
-		maxFeePerGas := new(big.Int).Add(baseFeePerGas, maxPriorityFeePerGas)
-
-		return &types2.GasPrice{
-			BaseFeePerGas:        baseFeePerGas,
-			MaxPriorityFeePerGas: maxPriorityFeePerGas,
-			MaxFeePerGas:         maxFeePerGas,
-		}, nil
 	}
 
-	return nil, &errors.AppError{
-		Code:    errors.INTERNAL_SERVER_ERROR,
-		Message: fmt.Sprintf("Ethereum client for network %d is not initialized", network),
+	baseFeePerGas, err := client.SuggestGasPrice(ctx)
+	if err != nil {
+		return nil, &errors.AppError{
+			Code:    errors.INTERNAL_SERVER_ERROR,
+			Message: fmt.Sprintf("Failed to get gas price for network %d: %v", *network, err),
+		}
 	}
+
+	maxPriorityFeePerGas, err := client.SuggestGasTipCap(ctx)
+	if err != nil {
+		return nil, &errors.AppError{
+			Code:    errors.INTERNAL_SERVER_ERROR,
+			Message: fmt.Sprintf("Failed to get gas tip cap for network %d: %v", network, err),
+		}
+	}
+
+	// TODO: clean this up
+	if constants.IsNetworkExpensive(*network) {
+		// boosted base fee per gas is 150% of the base fee per gas
+		baseFeePerGas.Mul(baseFeePerGas, big.NewInt(125))
+		baseFeePerGas.Div(baseFeePerGas, big.NewInt(100))
+
+		// boosted max priority fee per gas is 200% of the max priority fee per gas
+		maxPriorityFeePerGas.Mul(maxPriorityFeePerGas, big.NewInt(2))
+	} else {
+		// boosted base fee per gas is 150% of the base fee per gas
+		baseFeePerGas.Mul(baseFeePerGas, big.NewInt(150))
+		baseFeePerGas.Div(baseFeePerGas, big.NewInt(100))
+
+		// boosted max priority fee per gas is 200% of the max priority fee per gas
+		maxPriorityFeePerGas.Mul(maxPriorityFeePerGas, big.NewInt(2))
+	}
+
+	// max fee per gas is the sum of the base fee per gas and the max priority fee per gas
+	maxFeePerGas := new(big.Int).Add(baseFeePerGas, maxPriorityFeePerGas)
+
+	return &types2.GasPrice{
+		BaseFeePerGas:        baseFeePerGas,
+		MaxPriorityFeePerGas: maxPriorityFeePerGas,
+		MaxFeePerGas:         maxFeePerGas,
+	}, nil
 }
 
 func (a *BlockchainAccessor) GetBalance(ctx context.Context, network constants.Network, address *common.Address) (*big.Int, error) {
-	if client, ok := (*a.ethClients)[network]; ok {
+	if client, ok := a.ethClients[network]; ok {
 		balance, err := client.BalanceAt(ctx, *address, nil)
 		if err != nil {
 			return nil, &errors.AppError{

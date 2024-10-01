@@ -34,15 +34,15 @@ type RedisConfig struct {
 }
 
 type FundingAccountConfig struct {
-	Mnemonic       string                       `yaml:"mnemonic"`
-	MinimumBalance map[constants.Network]uint64 `yaml:"minimum_balance"`
+	Mnemonic       string                      `yaml:"mnemonic"`
+	MinimumBalance map[constants.Network]int64 `yaml:"minimum_balance"`
 }
 
 type RelayerConfig struct {
 	Mnemonic         string `yaml:"mnemonic"`
-	MinimumBalance   uint64 `yaml:"minimum_balance"`
-	MinInstanceCount uint64 `yaml:"min_instance_count"`
-	MaxInstanceCount uint64 `yaml:"max_instance_count"`
+	MinimumBalance   int64  `yaml:"minimum_balance"`
+	MinInstanceCount int64  `yaml:"min_instance_count"`
+	MaxInstanceCount int64  `yaml:"max_instance_count"`
 }
 
 type BlockchainConfig struct {

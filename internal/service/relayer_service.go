@@ -70,6 +70,16 @@ func NewRelayerService(i *do.Injector) (*RelayerService, error) {
 	}, nil
 }
 
+func (s *RelayerService) GetAccounts(ctx context.Context, network *constants.Network) (*[]common.Address, error) {
+	accounts := s.accountAddresses[*network]
+
+	result := make([]common.Address, 0)
+	for _, account := range accounts {
+		result = append(result, common.HexToAddress(account))
+	}
+	return &result, nil
+}
+
 func (s *RelayerService) findAccount(ctx context.Context, request *types.RelayRequest) (*types.Account, error) {
 	accounts := s.accountAddresses[request.Network]
 
@@ -107,7 +117,7 @@ func (s *RelayerService) relay(ctx context.Context, request *model.RelayRequest)
 		return nil, err
 	}
 
-	//func (a *BlockchainAccessor) SubmitTransaction(ctx context.Context, network constants.Network, account *types2.Account, txConfig *types2.RelayAttemptConfig, tx *types2.RelayRequest) (*big.Int, error) {
+	//func (a *BlockchainAccessor) SubmitTransaction(ctx context.Context, network constants.Network, account *types2.Account, txConfig *types2.RelayConfig, tx *types2.RelayRequest) (*big.Int, error) {
 	gasPrice, err := s.gasPriceService.GetGasPrice(ctx, &request.Network)
 	if err != nil {
 		return nil, err
@@ -118,7 +128,7 @@ func (s *RelayerService) relay(ctx context.Context, request *model.RelayRequest)
 		return nil, err
 	}
 
-	relayerConfig := &types.RelayAttemptConfig{
+	relayerConfig := &types.RelayConfig{
 		GasPrice: gasPrice,
 		Nonce:    nonce,
 	}
@@ -152,7 +162,12 @@ func (s *RelayerService) relay(ctx context.Context, request *model.RelayRequest)
 		cancel()
 	})
 	// spin up a goroutine to wait for the transaction to be mined and update the status with cancellation context
-	go s.watchRelayAttempt(cancellableCtx, relayAttempt)
+	go func() {
+		err := s.watchRelayAttempt(cancellableCtx, relayAttempt)
+		if err != nil {
+			log.Printf("Failed to watch relay attempt: %v", err)
+		}
+	}()
 
 	return relayAttempt, nil
 }

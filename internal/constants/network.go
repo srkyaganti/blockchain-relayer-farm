@@ -23,11 +23,11 @@ const (
 )
 
 var networkNames = map[Network]string{
-	Ethereum:   "Ethereum",
-	Optimism:   "Optimism",
+	//Ethereum:   "Ethereum",
+	//Optimism:   "Optimism",
 	PolygonPoS: "Polygon PoS",
-	Base:       "Base",
-	Arbitrum:   "Arbitrum",
+	//Base:       "Base",
+	//Arbitrum:   "Arbitrum",
 	//Gnosis:       "Gnosis",
 	//Metis:        "Metis",
 	//BSC:          "BSC",
@@ -44,11 +44,11 @@ var networkNames = map[Network]string{
 
 func GetAllNetworks() []Network {
 	return []Network{
-		Ethereum,
-		Optimism,
+		//Ethereum,
+		//Optimism,
 		PolygonPoS,
-		Base,
-		Arbitrum,
+		//Base,
+		//Arbitrum,
 		//Gnosis,
 		//Metis,
 		//BSC,

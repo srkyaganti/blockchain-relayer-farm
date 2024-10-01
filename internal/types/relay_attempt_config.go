@@ -1,6 +1,6 @@
 package types
 
-type RelayAttemptConfig struct {
+type RelayConfig struct {
 	GasPrice *GasPrice `json:"gasPrice"`
 	Nonce    uint64    `json:"nonce"`
 }

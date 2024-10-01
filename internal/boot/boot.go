@@ -3,6 +3,7 @@ package boot
 import (
 	"context"
 	"fmt"
+	"github.com/multisafe/blockchain-relayer-farm/internal/accessor"
 	"github.com/multisafe/blockchain-relayer-farm/internal/config"
 	"github.com/multisafe/blockchain-relayer-farm/internal/controller"
 	"github.com/multisafe/blockchain-relayer-farm/internal/repository"
@@ -68,13 +69,21 @@ func registerProviders(i *do.Injector) {
 	// redis
 	do.Provide(i, provideRedisClient)
 
+	// accessors
+	do.Provide(i, accessor.NewBlockchainAccessor)
+
 	// repositories
 	do.Provide(i, repository.NewRelayRequestRepository)
+	do.Provide(i, repository.NewRelayAttemptRepository)
 
 	// services
+	do.Provide(i, service.NewLockService)
 	do.Provide(i, service.NewAccountService)
 	do.Provide(i, service.NewGasPriceService)
+	do.Provide(i, service.NewRelayerService)
 	do.Provide(i, service.NewRelayRequestManagerService)
+	do.Provide(i, service.NewErc20Service)
+	do.Provide(i, service.NewFundingService)
 
 	// controllers
 	do.Provide(i, controller.NewRelayController)

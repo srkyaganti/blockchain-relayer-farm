@@ -15,7 +15,7 @@ func NewAccountService(i *do.Injector) (*AccountService, error) {
 	return &AccountService{}, nil
 }
 
-func (s *AccountService) GetHDAccounts(_ context.Context, mnemonic string, count uint64) (*[]types.Account, error) {
+func (s *AccountService) GetHDAccounts(_ context.Context, mnemonic string, count int64) (*[]types.Account, error) {
 	wallet, err := hdwallet.NewFromMnemonic(mnemonic)
 	if err != nil {
 		return nil, err
@@ -23,7 +23,7 @@ func (s *AccountService) GetHDAccounts(_ context.Context, mnemonic string, count
 
 	accounts := make([]types.Account, count)
 
-	for i := uint64(0); i < count; i++ {
+	for i := int64(0); i < count; i++ {
 		path := hdwallet.MustParseDerivationPath(fmt.Sprintf("m/44'/60'/0'/0/%d", i))
 		account, err := wallet.Derive(path, false)
 		if err != nil {

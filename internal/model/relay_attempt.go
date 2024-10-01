@@ -12,7 +12,7 @@ type RelayAttempt struct {
 	RequestId      string
 	RelayerAddress string
 	RelayerNonce   uint64
-	RelayerConfig  *types.RelayAttemptConfig `gorm:"type:json;serializer:json"`
+	RelayerConfig  *types.RelayConfig `gorm:"type:json;serializer:json"`
 	TxHash         string
 	Status         constants.RelayAttemptStatus
 	CreatedAt      time.Time
