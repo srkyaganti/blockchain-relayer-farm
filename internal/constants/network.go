@@ -1,6 +1,6 @@
 package constants
 
-type Network uint64
+type Network int64
 
 const (
 	Ethereum   Network = 1

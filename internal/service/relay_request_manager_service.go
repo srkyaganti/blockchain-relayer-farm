@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"github.com/ethereum/go-ethereum/common"
-	"github.com/multisafe/blockchain-relayer-farm/internal/config"
 	"github.com/multisafe/blockchain-relayer-farm/internal/constants"
 	"github.com/multisafe/blockchain-relayer-farm/internal/errors"
 	"github.com/multisafe/blockchain-relayer-farm/internal/model"
@@ -21,31 +20,15 @@ import (
 type RelayRequestManagerService struct {
 	accountService         *AccountService
 	relayRequestRepository *repository.RelayRequestRepository
-	accounts               map[constants.Network]*[]types.Account
-	relayersConfig         map[constants.Network]config.RelayerConfig
 }
 
 func NewRelayRequestManagerService(i *do.Injector) (*RelayRequestManagerService, error) {
-	appConfig := do.MustInvoke[*config.AppConfig](i)
 	accountService := do.MustInvoke[*AccountService](i)
 	relayRequestRepository := do.MustInvoke[*repository.RelayRequestRepository](i)
-
-	accounts := make(map[constants.Network]*[]types.Account)
-	relayersConfig := appConfig.Relayers
-	for network, relayerConfig := range relayersConfig {
-		networkAccounts, err := accountService.GetHDAccounts(context.Background(), relayerConfig.Mnemonic, relayerConfig.MinInstanceCount)
-		if err != nil {
-			return nil, err
-		}
-
-		accounts[network] = networkAccounts
-	}
 
 	return &RelayRequestManagerService{
 		accountService:         accountService,
 		relayRequestRepository: relayRequestRepository,
-		relayersConfig:         relayersConfig,
-		accounts:               accounts,
 	}, nil
 }
 

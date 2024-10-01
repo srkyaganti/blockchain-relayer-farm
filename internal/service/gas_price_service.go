@@ -4,6 +4,7 @@ import (
 	"context"
 	"github.com/multisafe/blockchain-relayer-farm/internal/accessor"
 	"github.com/multisafe/blockchain-relayer-farm/internal/constants"
+	errors2 "github.com/multisafe/blockchain-relayer-farm/internal/errors"
 	"github.com/multisafe/blockchain-relayer-farm/internal/types"
 	"github.com/samber/do"
 	"log"
@@ -71,21 +72,29 @@ func (s *GasPriceService) initialize(ctx context.Context) error {
 	return nil
 }
 
-func (s *GasPriceService) setGasPrice(ctx context.Context, network constants.Network) error {
+func (s *GasPriceService) setGasPrice(ctx context.Context, network *constants.Network) error {
 	gasPrice, err := s.blockchainAccessor.GetGasPrice(ctx, network)
 	if err != nil {
 		return err
 	}
 
 	s.mu.Lock()
-	s.gasPrices[network] = gasPrice
+	s.gasPrices[*network] = gasPrice
 	s.mu.Unlock()
 
 	return nil
 }
 
-func (s *GasPriceService) GetGasPrice(network constants.Network) *types.GasPrice {
+func (s *GasPriceService) GetGasPrice(ctx context.Context, network *constants.Network) (*types.GasPrice, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return s.gasPrices[network]
+	gasPrice, ok := s.gasPrices[*network]
+	if !ok {
+		return nil, &errors2.AppError{
+			Code:    errors2.INTERNAL_SERVER_ERROR,
+			Message: "Failed to get gas price",
+		}
+	}
+
+	return gasPrice, nil
 }

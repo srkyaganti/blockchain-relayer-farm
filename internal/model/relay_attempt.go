@@ -7,12 +7,11 @@ import (
 )
 
 type RelayAttempt struct {
-	ID             uint
-	ExternalID     string
+	ExternalId     string
 	Network        constants.Network
-	RequestID      string
+	RequestId      string
 	RelayerAddress string
-	RelayerNonce   uint
+	RelayerNonce   uint64
 	RelayerConfig  *types.RelayAttemptConfig `gorm:"type:json;serializer:json"`
 	TxHash         string
 	Status         constants.RelayAttemptStatus
