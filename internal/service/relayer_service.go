@@ -12,7 +12,9 @@ import (
 	"github.com/multisafe/blockchain-relayer-farm/internal/repository"
 	"github.com/multisafe/blockchain-relayer-farm/internal/types"
 	"github.com/samber/do"
+	"log"
 	"math/rand"
+	"time"
 )
 
 type RelayerService struct {
@@ -117,7 +119,7 @@ func (s *RelayerService) relay(ctx context.Context, request *model.RelayRequest)
 		return err
 	}
 
-	err = s.relayAttemptRepository.Create(ctx, &model.RelayAttempt{
+	relayAttempt := &model.RelayAttempt{
 		ExternalId:     uuid.NewString(),
 		Network:        request.Network,
 		RequestId:      request.ExternalId,
@@ -126,12 +128,44 @@ func (s *RelayerService) relay(ctx context.Context, request *model.RelayRequest)
 		RelayerConfig:  relayerConfig,
 		TxHash:         transaction.Hash().Hex(),
 		Status:         constants.RelayAttemptStatusSubmitted,
-	})
+	}
+
+	err = s.relayAttemptRepository.Create(ctx, relayAttempt)
 	if err != nil {
 		return err
 	}
 
+	// Create a new context with cancel function
+	cancellableCtx, cancel := context.WithCancel(context.Background())
+	// Set a timeout (e.g., 5 minutes)
+	time.AfterFunc(5*time.Minute, func() {
+		log.Println("Timeout reached, cancelling context")
+		cancel()
+	})
 	// spin up a goroutine to wait for the transaction to be mined and update the status with cancellation context
+	go s.watchRelayAttempt(cancellableCtx, relayAttempt)
+
+	return nil
+}
+
+func (s *RelayerService) watchRelayAttempt(ctx context.Context, request *model.RelayAttempt) error {
+	//func (a *BlockchainAccessor) WaitForTransaction(ctx context.Context, network constants.Network, txHash string) (*types2.Transaction, error) {
+	transactionReceipt, err := s.blockchainAccessor.WaitMined(ctx, &request.Network, request.TxHash)
+	if err != nil {
+		return err
+	}
+
+	var status constants.RelayAttemptStatus
+	if transactionReceipt.Status == 0 {
+		status = constants.RelayAttemptStatusFailed
+	} else {
+		status = constants.RelayAttemptStatusSuccessful
+	}
+
+	err = s.relayAttemptRepository.UpdateStatus(ctx, request.ExternalId, &status)
+	if err != nil {
+		return err
+	}
 
 	return nil
 }

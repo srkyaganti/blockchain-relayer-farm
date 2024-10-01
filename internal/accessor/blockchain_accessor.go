@@ -59,12 +59,20 @@ func initializeEthClients(rpcUrls map[constants.Network]string) (*map[constants.
 
 // WaitMined waits for tx to be mined on the blockchain.
 // It stops waiting when the context is canceled.
-func (a *BlockchainAccessor) WaitMined(ctx context.Context, b *ethclient.Client, txHash string) (*types.Receipt, error) {
+func (a *BlockchainAccessor) WaitMined(ctx context.Context, network *constants.Network, txHash string) (*types.Receipt, error) {
+	client, ok := (*a.ethClients)[*network]
+	if !ok {
+		return nil, &errors.AppError{
+			Code:    errors.INTERNAL_SERVER_ERROR,
+			Message: fmt.Sprintf("Ethereum client for network %d is not initialized", network),
+		}
+	}
+
 	queryTicker := time.NewTicker(time.Second)
 	defer queryTicker.Stop()
 
 	for {
-		receipt, err := b.TransactionReceipt(ctx, common.HexToHash(txHash))
+		receipt, err := client.TransactionReceipt(ctx, common.HexToHash(txHash))
 		if err == nil {
 			return receipt, nil
 		}
