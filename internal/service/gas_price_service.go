@@ -4,25 +4,35 @@ import (
 	"context"
 	"github.com/multisafe/blockchain-relayer-farm/internal/accessor"
 	"github.com/multisafe/blockchain-relayer-farm/internal/constants"
+	"github.com/multisafe/blockchain-relayer-farm/internal/types"
 	"github.com/samber/do"
 	"log"
-	"math/big"
 	"sync"
 	"time"
 )
 
 type GasPriceService struct {
 	blockchainAccessor *accessor.BlockchainAccessor
-	gasPrices          map[constants.Network]*big.Int
+	gasPrices          map[constants.Network]*types.GasPrice
+	refreshInterval    map[constants.Network]time.Duration
 	mu                 sync.RWMutex
 }
 
 func NewGasPriceService(i *do.Injector) (*GasPriceService, error) {
 	blockchainAccessor := do.MustInvoke[*accessor.BlockchainAccessor](i)
 
+	refreshInterval := map[constants.Network]time.Duration{
+		constants.Ethereum:   16 * time.Second,
+		constants.Optimism:   8 * time.Second,
+		constants.PolygonPoS: 4 * time.Second,
+		constants.Base:       4 * time.Second,
+		constants.Arbitrum:   2 * time.Second,
+	}
+
 	service := &GasPriceService{
 		blockchainAccessor: blockchainAccessor,
-		gasPrices:          make(map[constants.Network]*big.Int),
+		gasPrices:          make(map[constants.Network]*types.GasPrice),
+		refreshInterval:    refreshInterval,
 	}
 
 	err := service.initialize(context.Background())
@@ -36,49 +46,46 @@ func NewGasPriceService(i *do.Injector) (*GasPriceService, error) {
 func (s *GasPriceService) initialize(ctx context.Context) error {
 	networks := constants.GetAllNetworks()
 
-	// Initial load of gas prices
-	err := s.loadGasPrices(ctx, networks)
+	for _, network := range networks {
+		err := s.setGasPrice(ctx, network)
+		if err != nil {
+			return err
+		}
+	}
+
+	for network, interval := range s.refreshInterval {
+		go func(network constants.Network, interval time.Duration) {
+			ticker := time.NewTicker(interval)
+			defer ticker.Stop()
+
+			for {
+				<-ticker.C
+				err := s.setGasPrice(ctx, network)
+				if err != nil {
+					log.Printf("Error updating gas prices: %v", err)
+				}
+			}
+		}(network, interval)
+	}
+
+	return nil
+}
+
+func (s *GasPriceService) setGasPrice(ctx context.Context, network constants.Network) error {
+	gasPrice, err := s.blockchainAccessor.GetGasPrice(ctx, network)
 	if err != nil {
 		return err
 	}
 
-	// Start periodic updates
-	go s.periodicUpdate(ctx, networks)
+	s.mu.Lock()
+	s.gasPrices[network] = gasPrice
+	s.mu.Unlock()
 
 	return nil
 }
 
-func (s *GasPriceService) loadGasPrices(ctx context.Context, networks []constants.Network) error {
-	for _, network := range networks {
-		gasPrice, err := s.blockchainAccessor.GetGasPrice(ctx, network)
-		if err != nil {
-			log.Printf("Failed to get gas price for network %s: %v", network, err)
-			continue
-		}
-
-		s.mu.Lock()
-		s.gasPrices[network] = gasPrice
-		s.mu.Unlock()
-	}
-	return nil
-}
-
-func (s *GasPriceService) periodicUpdate(ctx context.Context, networks []constants.Network) {
-	ticker := time.NewTicker(15 * time.Second)
-	defer ticker.Stop()
-
-	for {
-		<-ticker.C
-		err := s.loadGasPrices(ctx, networks)
-		if err != nil {
-			log.Printf("Error updating gas prices: %v", err)
-		}
-	}
-}
-
-func (s *GasPriceService) GetGasPrice(network constants.Network) *big.Int {
+func (s *GasPriceService) GetGasPrice(network constants.Network) *types.GasPrice {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-
 	return s.gasPrices[network]
 }

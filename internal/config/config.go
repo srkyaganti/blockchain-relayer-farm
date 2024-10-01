@@ -9,17 +9,28 @@ import (
 )
 
 type AppConfig struct {
-	Env string `yaml:"env"`
-
-	Redis RedisConfig `yaml:"redis"`
+	Env      string         `yaml:"env"`
+	Database DatabaseConfig `yaml:"database"`
+	Redis    RedisConfig    `yaml:"redis"`
 
 	FundingAccount FundingAccountConfig                `yaml:"funding_account"`
 	Relayers       map[constants.Network]RelayerConfig `yaml:"relayers"`
 	Blockchain     BlockchainConfig                    `yaml:"blockchain"`
 }
 
+type DatabaseConfig struct {
+	Host     string `yaml:"host"`
+	Port     int    `yaml:"port"`
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
+	Database string `yaml:"database"`
+}
+
 type RedisConfig struct {
-	Address string `yaml:"address"`
+	Host     string `yaml:"host"`
+	Port     int    `yaml:"port"`
+	Db       int    `yaml:"db"`
+	Password string `yaml:"password"`
 }
 
 type FundingAccountConfig struct {

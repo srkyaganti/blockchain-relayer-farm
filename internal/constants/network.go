@@ -64,7 +64,7 @@ func GetAllNetworks() []Network {
 	}
 }
 
-func IsExpensiveNetwork(network Network) bool {
+func IsNetworkExpensive(network Network) bool {
 	switch network {
 	case Ethereum:
 		return true

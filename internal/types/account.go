@@ -6,6 +6,6 @@ import (
 )
 
 type Account struct {
-	Address    common.Address
-	PrivateKey ecdsa.PrivateKey
+	Address    *common.Address
+	PrivateKey *ecdsa.PrivateKey
 }

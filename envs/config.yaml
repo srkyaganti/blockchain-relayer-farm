@@ -1,7 +1,17 @@
 env: ${APP_ENV}
 
+database:
+  host: ${SECURE_DB_HOST}
+  port: ${SECURE_DB_PORT}
+  username: ${SECURE_DB_USER}
+  password: ${SECURE_DB_PASSWORD}
+  database: ${SECURE_DB_NAME}
+
 redis:
-  address: ${REDIS_ADDRESS}
+  host: ${REDIS_HOST}
+  port: ${REDIS_PORT}
+  password: ${REDIS_PASSWORD}
+  database: ${REDIS_DATABASE}
 
 funding_account:
   mnemonic: ${FUNDING_ACCOUNT_MNEMONIC}
@@ -38,15 +48,6 @@ relayers:
     minimum_balance: ${RELAYER_MINIMUM_BALANCE_42161}
     min_instances_count: ${RELAYER_MIN_COUNT_42161}
     max_instances_count: ${RELAYER_MAX_COUNT_42161}
-
-
-  mnemonic: ${RELAYER_MNEMONIC}
-  minimum_balance:
-    1: ${RELAYER_MINIMUM_BALANCE_1}
-    10: ${RELAYER_MINIMUM_BALANCE_10}
-    137: ${RELAYER_MINIMUM_BALANCE_137}
-    8453: ${RELAYER_MINIMUM_BALANCE_8453}
-    42161: ${RELAYER_MINIMUM_BALANCE_42161}
 
 blockchain:
   rpc_urls:
