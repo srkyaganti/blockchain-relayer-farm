@@ -40,6 +40,7 @@ func (r *Router) InitializeRoutes(_ context.Context, engine *gin.Engine) {
 		apiV1Group := apiGroup.Group("/v1")
 		{
 			apiV1Group.POST("/relay", r.relayController.Relay)
+			apiV1Group.POST("/relay/:id", r.relayController.GetRelayStatus)
 		}
 	}
 }

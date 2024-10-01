@@ -76,6 +76,20 @@ func (s *RelayRequestManagerService) generateRelayId(_ context.Context, request 
 	return fmt.Sprintf("0x%s", hex.EncodeToString(hash[:])), nil
 }
 
+func (s *RelayRequestManagerService) GetRelayStatus(ctx context.Context, request *types.GetRelayStatus) (*types.RelayResponse, error) {
+	relayRequest, err := s.relayRequestRepository.GetByExternalId(ctx, request.ExternalId)
+	if err != nil {
+		return nil, err
+	}
+
+	return &types.RelayResponse{
+		Id:      relayRequest.ExternalId,
+		Request: relayRequest.Request,
+		Status:  relayRequest.Status,
+		TxHash:  relayRequest.TxHash,
+	}, nil
+}
+
 func (s *RelayRequestManagerService) Relay(ctx context.Context, request *types.RelayRequest) (*types.RelayResponse, error) {
 	requestId, err := s.generateRelayId(ctx, request)
 	if err != nil {
