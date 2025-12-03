@@ -2,12 +2,13 @@ package main
 
 import (
 	"context"
+	"log"
+
 	"github.com/gin-gonic/gin"
 	"github.com/multisafe/blockchain-relayer-farm/internal/boot"
 	"github.com/multisafe/blockchain-relayer-farm/internal/router"
 	"github.com/multisafe/blockchain-relayer-farm/internal/service"
 	"github.com/samber/do"
-	"log"
 )
 
 func main() {
